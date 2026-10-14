@@ -39,6 +39,7 @@ set(SOURCES
     gsl_wrapper.c
     # random.c
     spline.f90
+    spatial_heat_source.f90
     kprad.f90
     math.f90
     read_ascii.f90

@@ -568,6 +568,7 @@ end function pmach_func
 ! heat_source and rad_source are set to .true.
 ! ==================================================
 function q_func(izone)
+    use spatial_heat_source, only: spatial_heat_grid, sample_heat_grid
   use math
   use basic
   use m3dc1_nint
@@ -582,7 +583,7 @@ function q_func(izone)
   vectype, dimension(dofs_per_element) :: q_func
   integer, intent(in) :: izone
   vectype, dimension(dofs_per_element) :: temp
-  integer :: nvals, j, mr
+  integer :: nvals, j, mr, source_status
   real :: val, valp, valpp, pso, rsq, psib
   real, allocatable :: xvals(:), yvals(:)
   real, dimension(MAX_PTS) :: r
@@ -594,6 +595,27 @@ function q_func(izone)
   end if
 
   temp = 0.
+
+    ! Signed Q(R,Z,phi), in normalized volumetric heating units.
+    ! This table is loaded before the parallel element loop in validate_input.
+    if (iread_heatsource == 2) then
+        temp79a = 0.
+        do j = 1, npoints
+#ifdef USEST
+            call sample_heat_grid(spatial_heat_grid, xl_79(j), zl_79(j), &
+                                  phi_79(j), val, source_status)
+#else
+            call sample_heat_grid(spatial_heat_grid, x_79(j), z_79(j), &
+                                  phi_79(j), val, source_status)
+#endif
+            if (source_status /= 0) then
+                print *, 'Spatial heat source does not cover quadrature point', j
+                call safestop(6)
+            end if
+            temp79a(j) = ghs_rate*val
+        end do
+        temp = temp + intx2(mu79(:, :, OP_1), temp79a)
+    end if
 
   ! Gaussian heat source model
   if(igaussian_heat_source.eq.1) then

@@ -239,7 +239,8 @@ subroutine set_defaults
   call add_var_int("iread_j", iread_j, 0, &
        "Read profile_j file containing toroidal J_phi(r) (basicj equilibrium only)", &
        input_grp)
-  call add_var_int("iread_heatsource", iread_heatsource, 0, "", input_grp)
+    call add_var_int("iread_heatsource", iread_heatsource, 0, &
+                     "1: flux profile; 2: signed profile_heatsource_3d grid", input_grp)
   call add_var_int("iheat_sink", iheat_sink, 0, "", source_grp)
   call add_var_int("iread_particlesource", iread_particlesource, 0, "", input_grp)
   call add_var_int("iread_neo", iread_neo, 0, &
@@ -1343,6 +1344,7 @@ subroutine set_defaults
 end subroutine set_defaults
 
 subroutine validate_input
+    use spatial_heat_source, only: spatial_heat_grid, read_heat_grid
   use basic
   use mesh_mod
   use m3dc1_nint
@@ -1671,8 +1673,16 @@ subroutine validate_input
   heat_source = linear.eq.0 .and. (numvar.ge.3 .or. ipres.eq.1) .and. &
        (igaussian_heat_source.eq.1 .or. &
        (ibeam.ge.1 .and. ibeam.le.4) .or. &
-       iread_heatsource.eq.1 .or. &
+       iread_heatsource.eq.1 .or. iread_heatsource.eq.2 .or. &
        iheat_sink.eq.1)
+
+    if (iread_heatsource == 2) then
+        call read_heat_grid('profile_heatsource_3d', spatial_heat_grid, ier)
+        if (ier /= 0) then
+            print *, 'Cannot read spatial heat source profile_heatsource_3d'
+            call safestop(6)
+        end if
+    end if
 
   rad_source = linear.eq.0 .and. &
        (numvar.ge.3 .or. ipres.eq.1) .and. &
