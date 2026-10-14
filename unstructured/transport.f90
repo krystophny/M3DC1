@@ -601,13 +601,10 @@ function q_func(izone)
     if (iread_heatsource == 2) then
         temp79a = 0.
         do j = 1, npoints
-#ifdef USEST
-            call sample_heat_grid(spatial_heat_grid, xl_79(j), zl_79(j), &
-                                  phi_79(j), val, source_status)
-#else
+            ! x_79/z_79 are physical R/Z; in ST builds xl_79/zl_79 hold the
+            ! logical mesh coordinates (define_physical_basis).
             call sample_heat_grid(spatial_heat_grid, x_79(j), z_79(j), &
                                   phi_79(j), val, source_status)
-#endif
             if (source_status /= 0) then
                 print *, 'Spatial heat source does not cover quadrature point', j
                 call safestop(6)
