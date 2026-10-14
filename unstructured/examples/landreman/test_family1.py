@@ -1,9 +1,30 @@
 import unittest
 import numpy as np
-from family1 import bj, pressure, source, surface, xyz, CHI, PA, DELTA
+from family1 import bj, pressure, source, surface, xyz, CHI, PA, DELTA, references
 
 
 class Family1Physics(unittest.TestCase):
+    def test_positive_meridian_jacobian_and_volume(self):
+        # Integrate the signed cylindrical measure, independently of the
+        # analytic volume formula. M3D-C1 does not take abs(J) in assembly.
+        nodes, weights = np.polynomial.legendre.leggauss(20)
+        s, theta, phi = np.meshgrid((nodes+1)/2,
+                                   2*np.pi*np.arange(64)/64,
+                                   2*np.pi*np.arange(32)/32, indexing='ij')
+        h = 1e-6
+        rp, zp = surface(s+h, theta, phi)
+        rm, zm = surface(s-h, theta, phi)
+        rs, zs = (rp-rm)/(2*h), (zp-zm)/(2*h)
+        rp, zp = surface(s, theta+h, phi)
+        rm, zm = surface(s, theta-h, phi)
+        rt, zt = (rp-rm)/(2*h), (zp-zm)/(2*h)
+        jacobian = rs*zt-rt*zs
+        self.assertGreater(float(np.min(jacobian)), 0)
+        r, _ = surface(s, theta, phi)
+        volume = np.sum(r*jacobian*weights[:, None, None]/2) * (
+            2*np.pi/64)*(2*np.pi/32)
+        self.assertAlmostEqual(volume/references()['volume'], 1, places=7)
+
     def test_axisymmetric_source(self):
         x = np.array([[0.8, 0.2, 0.1], [1.1, 0.1, -0.12]])
         np.testing.assert_allclose(source(x, eps=0),

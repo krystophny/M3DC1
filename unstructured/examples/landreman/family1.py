@@ -54,9 +54,9 @@ def position(u, v, zeta):
 
 def surface(s, theta, phi):
     s, theta, phi = np.broadcast_arrays(s, theta, phi)
-    # Counterclockwise meridian theta, as in the existing iter_tc24 Uniform.
+    # M3D-C1's logical atan2(Z, R) requires a positive meridian Jacobian.
     u = -EPS/2 + np.sqrt(s*DELTA)*np.cos(theta)
-    v = -np.sqrt(s*DELTA)*np.sin(theta)
+    v = np.sqrt(s*DELTA)*np.sin(theta)
     zeta = phi.copy()
     for _ in range(30):
         x, y, _ = position(u, v, zeta)
