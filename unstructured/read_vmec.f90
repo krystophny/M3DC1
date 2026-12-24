@@ -464,26 +464,31 @@ contains
        
   end subroutine zernike_transform
 
-  pure recursive subroutine zernike_polynomial(r, n, m, z)
+  pure subroutine zernike_polynomial(r, n, m, z)
     implicit none
 
     real, intent(in) :: r 
     integer, intent(in) :: n, m 
     real, intent(out) :: z
     real :: z1, z2 
+    integer :: k
 
-    if (n.eq.m) then
-       z = r**m
-    else if (n.eq.(m+2)) then
-       z = (m+2)*r**(m+2) - (m+1)*r**m
-    else if (mod(n-m, 2) .eq. 0) then
-       call zernike_polynomial(r,n-2,m,z1)
-       call zernike_polynomial(r,n-4,m,z2)
-       z = ((4*(n-1)*r**2-(n-2.+m)**2/(n-2)-(n-m+0.)**2/n)*z1 &
-            -((n-2.)**2-m**2)/(n-2)*z2)*n/(n**2-m**2)
-    else 
+    if (mod(n-m, 2) .ne. 0) then
        z = 0.
-    end if    
+       return
+    end if
+    z = r**m
+    if (n.eq.m) return
+    ! Three-term recurrence upwards in k. Recursion on both earlier terms costs
+    ! exponentially many evaluations in (n-m)/2.
+    z1 = z
+    z = (m+2)*r**(m+2) - (m+1)*r**m
+    do k = m+4, n, 2
+       z2 = z1
+       z1 = z
+       z = ((4*(k-1)*r**2-(k-2.+m)**2/(k-2)-(k-m+0.)**2/k)*z1 &
+            -((k-2.)**2-m**2)/(k-2)*z2)*k/(k**2-m**2)
+    end do
 
   end subroutine zernike_polynomial
 
